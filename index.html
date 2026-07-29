@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluency Notebook — v2 Arabic</title>
+<style>
+  :root{
+    --paper:#FBF8F1;
+    --paper-2:#F3EEE1;
+    --rule:#DCD2BE;
+    --margin:#B23A32;
+    --ink:#242220;
+    --ink-soft:#5B564C;
+    --teal:#2F6F62;
+    --teal-soft:#E4EFEC;
+    --gold:#C08A24;
+    --gold-soft:#F5E9CE;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:'Trebuchet MS',Verdana,sans-serif;}
+  body{display:flex;min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    width:270px;flex:0 0 270px;
+    background:var(--paper-2);
+    border-right:1px solid var(--rule);
+    padding:22px 14px 22px 18px;
+    height:100vh;position:sticky;top:0;overflow-y:auto;
+  }
+  #sidebar h1{
+    font-family:Georgia,'Times New Roman',serif;
+    font-size:21px;margin:0 0 2px 0;letter-spacing:.2px;
+  }
+  #sidebar .tag{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;display:block;}
+  #overall{margin-bottom:16px;}
+  #overall .bar-track{background:var(--rule);height:6px;border-radius:4px;overflow:hidden;}
+  #overall .bar-fill{background:var(--teal);height:100%;width:0%;transition:width .3s;}
+  #overall .num{font-size:12px;color:var(--ink-soft);margin-top:5px;}
+
+  #saveLoadRow{display:flex;gap:6px;margin-bottom:8px;}
+  #saveLoadRow button{
+    flex:1;background:#fff;border:1px solid var(--rule);border-radius:6px;
+    padding:6px 4px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--ink);
+  }
+  #saveLoadRow button:hover{background:var(--teal-soft);border-color:var(--teal);}
+  #saveHint{font-size:10.5px;color:var(--ink-soft);line-height:1.4;margin:0 0 16px 0;}
+
+  #catlist{list-style:none;margin:0;padding:0;}
+  #catlist li{margin-bottom:2px;}
+  #catlist button{
+    width:100%;text-align:left;background:none;border:none;
+    padding:8px 10px;border-radius:6px;cursor:pointer;
+    font-family:inherit;font-size:13px;color:var(--ink);
+    display:flex;justify-content:space-between;gap:6px;align-items:center;
+  }
+  #catlist button:hover{background:var(--gold-soft);}
+  #catlist button.active{background:var(--teal);color:#fff;}
+  #catlist .count{font-size:11px;color:var(--ink-soft);flex:0 0 auto;}
+  #catlist button.active .count{color:#e7f2ef;}
+  #catlist .num{font-family:Georgia,serif;font-weight:bold;margin-right:6px;color:var(--margin);}
+  #catlist button.active .num{color:#f4d9d6;}
+
+  /* ---------- Main ---------- */
+  #main{flex:1;padding:34px 40px 60px 40px;max-width:920px;}
+  #topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+  #search{
+    flex:1;min-width:200px;padding:9px 14px;border:1px solid var(--rule);
+    border-radius:20px;background:#fff;font-family:inherit;font-size:13px;
+  }
+  #search:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  #practiceBtn{
+    background:var(--margin);color:#fff;border:none;border-radius:20px;
+    padding:9px 18px;font-size:13px;cursor:pointer;font-family:inherit;
+    font-weight:bold;letter-spacing:.3px;
+  }
+  #practiceBtn:hover{background:#9c322b;}
+  #practiceBtn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+
+  #catTitle{font-family:Georgia,serif;font-size:26px;margin:0 0 4px 0;}
+  #catSub{color:var(--ink-soft);font-size:13px;margin:0 0 18px 0;}
+
+  /* notebook page for sentence list */
+  #page{
+    background:#fff;border:1px solid var(--rule);border-radius:4px;
+    padding:6px 24px 6px 54px;position:relative;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  #page::before{
+    content:"";position:absolute;left:36px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55;
+  }
+  .row{
+    padding:16px 0;border-bottom:1px dashed var(--rule);
+  }
+  .row:last-child{border-bottom:none;}
+  .row-top{display:flex;align-items:flex-start;gap:12px;}
+  .row input[type=checkbox]{margin-top:6px;width:16px;height:16px;accent-color:var(--teal);cursor:pointer;flex:0 0 auto;}
+  .arabic{
+    flex:1;direction:rtl;text-align:right;font-size:18px;line-height:1.7;
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+  }
+  .row.done .arabic{color:var(--ink-soft);}
+  .cat-chip{
+    font-size:10px;color:var(--teal);background:var(--teal-soft);
+    padding:2px 7px;border-radius:10px;white-space:nowrap;margin-top:2px;
+  }
+  .answer-area{margin-top:10px;margin-left:28px;}
+  .answer-area input[type=text]{
+    width:100%;max-width:500px;padding:8px 12px;border:1px solid var(--rule);
+    border-radius:6px;font-family:inherit;font-size:14px;direction:ltr;
+  }
+  .row-controls{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  .row-controls button{
+    background:none;border:1px solid var(--rule);border-radius:14px;padding:5px 12px;
+    font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink-soft);
+  }
+  .row-controls button:hover{background:var(--paper-2);}
+  .reveal{
+    font-size:14px;color:var(--teal);background:var(--teal-soft);
+    padding:8px 12px;border-radius:6px;margin-top:8px;display:none;max-width:520px;
+  }
+  .reveal.show{display:block;}
+  #empty{color:var(--ink-soft);font-size:13px;padding:30px 0;text-align:center;}
+
+  /* ---------- Practice overlay ---------- */
+  #overlay{
+    position:fixed;inset:0;background:rgba(36,34,32,.72);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:10;
+  }
+  #overlay.show{display:flex;}
+  #card{
+    background:var(--paper);border-radius:8px;width:100%;max-width:640px;
+    padding:38px 36px 30px 36px;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.35);
+    border-top:6px solid var(--margin);
+  }
+  #cardMeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-soft);margin-bottom:16px;}
+  #cardMeta .cat-chip{font-size:10px;color:var(--gold);background:var(--gold-soft);padding:3px 9px;border-radius:10px;}
+  #closeCard{background:none;border:none;font-size:20px;color:var(--ink-soft);cursor:pointer;line-height:1;}
+  #arabicSentence{
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:24px;line-height:1.7;
+    direction:rtl;text-align:center;
+    min-height:80px;display:flex;align-items:center;justify-content:center;
+    padding:6px 6px 18px 6px;
+  }
+  #answerInput{
+    width:100%;padding:12px 14px;border:1px solid var(--rule);border-radius:8px;
+    font-family:'Courier New',monospace;font-size:16px;direction:ltr;text-align:center;
+  }
+  #revealBox{
+    margin-top:14px;text-align:center;font-family:'Courier New',monospace;font-size:16px;
+    color:var(--teal);background:var(--teal-soft);border-radius:8px;padding:12px;display:none;
+  }
+  #revealBox.show{display:block;}
+  #cardProgress{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:14px;}
+  #audioRow{
+    display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+    margin-top:10px;font-size:12px;color:var(--ink-soft);
+  }
+  #audioRow label{display:flex;align-items:center;gap:5px;}
+  #audioRow select{font-family:inherit;font-size:12px;border:1px solid var(--rule);border-radius:6px;padding:3px 6px;background:#fff;}
+  #playBtn{
+    background:var(--teal);color:#fff;border:none;border-radius:20px;
+    padding:9px 20px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:bold;
+  }
+  #playBtn:hover{background:#255c51;}
+  #playBtn.playing{background:var(--gold);}
+  #cardControls{display:flex;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  #cardControls button{
+    border:1px solid var(--rule);background:#fff;color:var(--ink);
+    padding:9px 16px;border-radius:20px;font-family:inherit;font-size:13px;cursor:pointer;
+  }
+  #cardControls button:hover{background:var(--paper-2);}
+  #markDone{background:var(--teal);border-color:var(--teal);color:#fff;}
+  #markDone:hover{background:#255c51;}
+  #markDone.on{background:var(--gold);border-color:var(--gold);}
+  #showAnswerBtn{background:var(--gold);border-color:var(--gold);color:#fff;}
+  #showAnswerBtn:hover{background:#a5751d;}
+
+  @media (max-width:760px){
+    body{flex-direction:column;}
+    #sidebar{width:100%;flex:none;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--rule);}
+    #main{padding:24px 18px 50px 18px;}
+    #page{padding:6px 16px 6px 40px;}
+    #page::before{left:22px;}
+    .answer-area{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h1>Fluency Notebook</h1>
+  <span class="tag">v2 · Arabic → English</span>
+  <div id="overall">
+    <div class="bar-track"><div class="bar-fill" id="overallFill"></div></div>
+    <div class="num" id="overallNum">0 / 0 practiced</div>
+  </div>
+  <div id="saveLoadRow">
+    <button id="saveFileBtn" type="button">⬇ Save progress</button>
+    <button id="loadFileBtn" type="button">⬆ Load progress</button>
+    <input id="loadFileInput" type="file" accept="application/json" style="display:none;">
+  </div>
+  <p id="saveHint">Opening this file outside Claude.ai? Your checkmarks won't auto-save — use these buttons to keep a progress file on your computer, and load it back in next time.</p>
+  <ul id="catlist"></ul>
+</div>
+
+<div id="main">
+  <div id="topbar">
+    <input id="search" type="text" placeholder="Search Arabic or English…">
+    <button id="practiceBtn">▶ Practice this list</button>
+  </div>
+  <h2 id="catTitle">All sentences</h2>
+  <p id="catSub"></p>
+  <div id="page"></div>
+</div>
+
+<div id="overlay">
+  <div id="card">
+    <div id="cardMeta">
+      <span class="cat-chip" id="cardCat"></span>
+      <button id="closeCard" aria-label="Close practice mode">✕</button>
+    </div>
+    <div id="arabicSentence"></div>
+    <input id="answerInput" type="text" placeholder="Type the English translation…" autocomplete="off">
+    <div id="revealBox"></div>
+    <div id="audioRow">
+      <button id="playBtn" type="button">🔊 Play</button>
+      <label>Speed
+        <select id="speedSelect">
+          <option value="0.7">Slow</option>
+          <option value="1" selected>Normal</option>
+        </select>
+      </label>
+      <label>Repeat
+        <select id="repeatSelect">
+          <option value="1" selected>×1</option>
+          <option value="3">×3</option>
+          <option value="5">×5</option>
+        </select>
+      </label>
+      <label class="auto-label"><input type="checkbox" id="autoNext"> Auto-advance</label>
+    </div>
+    <div id="cardProgress"></div>
+    <div id="cardControls">
+      <button id="prevBtn">← Prev</button>
+      <button id="shuffleBtn">🔀 Shuffle</button>
+      <button id="showAnswerBtn">Show answer</button>
+      <button id="markDone">Mark practiced</button>
+      <button id="nextBtn">Next →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// [category name, [ [arabic, english], ... ] ]
+const DATA = [
+["Basic Conversation Starters",[
+["كيف حالك اليوم؟","How are you doing today?"],
+["أنا بخير، شكرًا لك. وأنت؟","I’m doing great, thank you. What about you?"],
+["يسعدني لقاؤك.","It’s nice to meet you."],
+["كيف كنت في الآونة الأخيرة؟","How have you been lately?"],
+["لم نلتقِ منذ وقت طويل.","It’s been a long time since we met."],
+["يسعدني رؤيتك مرة أخرى.","I’m glad to see you again."],
+["ما الذي أتى بك إلى هنا اليوم؟","What brings you here today?"],
+["كيف كانت عطلة نهاية الأسبوع؟","How was your weekend?"],
+["هل قضيت يومًا جيدًا؟","Did you have a good day?"],
+["أنا متحمس حقًا لهذه المحادثة.","I’m really looking forward to this conversation."],
+["أتمنى أن يكون كل شيء على ما يرام.","I hope everything is going well."],
+["هذا رائع لسماعه!","That’s great to hear!"],
+["ظللت مشغولًا بدراستي.","I’ve been keeping busy with my studies."],
+["هيا نبدأ، ما رأيك؟","Let’s get started, shall we?"]
+]],
+["Talking About Daily Routine",[
+["عادةً أستيقظ حوالي الساعة السابعة صباحًا.","I usually wake up around 7 a.m."],
+["أول شيء أفعله هو التحقق من هاتفي.","The first thing I do is check my phone."],
+["آخذ دشًا سريعًا قبل الإفطار.","I take a quick shower before breakfast."],
+["صباحاتي دائمًا مزدحمة بعض الشيء.","My mornings are always a bit rushed."],
+["أفضل الشاي على القهوة.","I prefer tea over coffee."],
+["أستقل وسائل النقل العام إلى العمل أو الكلية.","I take public transport to work or college."],
+["أقضي معظم يومي في الدراسة.","I spend most of my day studying."],
+["أحاول أن أخرج في نزهة مسائية.","I try to go for a walk in the evening."],
+["غالبًا ما أقرأ قبل النوم.","I often read before going to bed."],
+["عطلات نهاية الأسبوع غالبًا للراحة والعائلة.","My weekends are mostly for rest and family."],
+["أحاول اتباع روتين صحي.","I’m trying to follow a healthy routine."],
+["أحيانًا أسهر متأخرًا في إنجاز الواجبات.","Sometimes I stay up late working on assignments."],
+["لا أحب تفويت وجبة الإفطار.","I don’t like skipping breakfast."],
+["أخطط ليومي في الليلة السابقة.","I plan my day the night before."],
+["أيام أسبوعي مزدحمة جدًا.","My weekdays are quite busy."]
+]],
+["Describing Yourself",[
+["أنا شخص متفائل ومجتهد.","I’m an optimistic and hardworking person."],
+["أحب تعلم أشياء جديدة.","I love learning new things."],
+["يصفني أصدقائي بأنني موثوق وهادئ.","My friends describe me as reliable and calm."],
+["أحاول أن أبقى إيجابيًا في كل موقف.","I try to stay positive in every situation."],
+["أنا شغوف بتطوير الذات.","I’m passionate about self-improvement."],
+["أستمتع بمقابلة أشخاص جدد والتعلم منهم.","I enjoy meeting new people and learning from them."],
+["أنا منظم جدًا فيما يتعلق بالدراسة.","I’m quite organized when it comes to studies."],
+["أفضل روتينًا منظمًا.","I prefer a structured routine."],
+["أنا دائمًا منفتح على الملاحظات.","I’m always open to feedback."],
+["أحب مساعدة الآخرين عندما أستطيع.","I like helping others when I can."]
+]],
+["Describing Places",[
+["مسقط رأسي هادئ ومحاط بالمساحات الخضراء.","My hometown is peaceful and surrounded by greenery."],
+["إنها مدينة صغيرة لكنها متصلة جيدًا بغيرها.","It’s a small city but very well-connected."],
+["توجد عدة معالم تاريخية بالقرب منها.","There are several historical monuments nearby."],
+["أحب زيارة السوق المحلي في عطلات نهاية الأسبوع.","I love visiting the local market on weekends."],
+["الطقس هنا لطيف معظم أيام السنة.","The weather here is pleasant most of the year."],
+["مكاني المفضل في المدينة هو المكتبة.","My favorite place in town is the library."],
+["توجد حديقة جميلة بالقرب من منزلي.","There’s a beautiful park near my house."],
+["تطورت المدينة كثيرًا في السنوات الأخيرة.","The city has developed a lot in recent years."],
+["أستمتع بقضاء الأمسيات بجانب البحيرة.","I enjoy spending evenings by the lake."],
+["الناس هنا ودودون ومتعاونون جدًا.","People here are very friendly and helpful."]
+]],
+["Talking About Hobbies",[
+["أحب قراءة الكتب، خاصة الروايات.","I love reading books, especially fiction."],
+["الاستماع إلى الموسيقى يساعدني على الاسترخاء.","Listening to music helps me relax."],
+["أستمتع بطهي أطباق جديدة.","I enjoy cooking new dishes."],
+["مشاهدة الأفلام الوثائقية هي هوايتي المفضلة.","Watching documentaries is my favorite pastime."],
+["أحب السفر إلى أماكن جديدة كلما استطعت.","I like traveling to new places whenever I can."],
+["التصوير الفوتوغرافي شيء أنا شغوف به.","Photography is something I’m passionate about."],
+["لعب الريشة الطائرة يبقيني نشيطًا.","Playing badminton keeps me active."],
+["غالبًا ما أكتب قصصًا قصيرة في وقت فراغي.","I often write short stories in my free time."],
+["البستنة تمنحني راحة البال.","Gardening gives me peace of mind."],
+["بدأت مؤخرًا في تعلم عزف الجيتار.","I recently started learning guitar."]
+]],
+["Expressing Opinions",[
+["في رأيي، يجب أن يكون التعليم متاحًا للجميع.","In my opinion, education should be accessible to everyone."],
+["أعتقد أن للتكنولوجيا إيجابيات وسلبيات.","I believe technology has both pros and cons."],
+["شخصيًا، أفضل العمل ضمن فريق.","Personally, I prefer working in a team."],
+["أعتقد أن وسائل التواصل الاجتماعي غيّرت حياتنا بشكل كبير.","I think social media has changed our lives significantly."],
+["بصراحة، أجد التعلم عبر الإنترنت مريحًا جدًا.","To be honest, I find online learning very convenient."],
+["من وجهة نظري، الانضباط هو مفتاح النجاح.","From my perspective, discipline is key to success."],
+["أشعر بقوة أن الصحة النفسية تستحق اهتمامًا أكبر.","I strongly feel that mental health deserves more attention."],
+["بقدر ما يتعلق الأمر بي، الممارسة تؤدي إلى الإتقان.","As far as I’m concerned, practice makes perfect."],
+["قد يختلف بعض الناس، لكنني أعتقد أن القراءة أفضل من مشاهدة التلفاز.","Some people may disagree, but I think reading is better than watching TV."],
+["أوافق تمامًا على وجهة النظر هذه.","I completely agree with that point of view."]
+]],
+["Academic & Formal Sentences",[
+["الهدف الرئيسي من هذه الدراسة هو استكشاف تأثير التكنولوجيا.","The main purpose of this study is to explore the impact of technology."],
+["وفقًا لأبحاث حديثة، يتسارع التغير المناخي.","According to recent research, climate change is accelerating."],
+["يمكن ملاحظة أن التعليم عبر الإنترنت أصبح أكثر انتشارًا.","It can be observed that online education is becoming more popular."],
+["تشير البيانات بوضوح إلى اتجاه إيجابي.","The data clearly indicates a positive trend."],
+["من الواضح أن مهارات التواصل أساسية للنجاح.","It is evident that communication skills are essential for success."],
+["في الختام، تدعم النتائج الفرضية الأولية.","To conclude, the findings support the initial hypothesis."],
+["بالإضافة إلى ذلك، كانت نتائج الاستطلاع واعدة إلى حد كبير.","In addition, the survey results were quite promising."],
+["علاوة على ذلك، تسلط الدراسة الضوء على عدة تحديات رئيسية.","Moreover, the study highlights several key challenges."],
+["يمكن القول إن التعليم يلعب دورًا حيويًا في التنمية.","It can be argued that education plays a vital role in development."],
+["بشكل عام، تُظهر النتائج تحسنًا ملحوظًا.","Overall, the results demonstrate significant improvement."]
+]],
+["Describing Experiences",[
+["ما زلت أتذكر أول يوم لي في المدرسة.","I still remember my first day at school."],
+["كان أحد أكثر الأيام التي لا تُنسى في حياتي.","It was one of the most memorable days of my life."],
+["في العام الماضي، زرت الجبال مع أصدقائي.","Last year, I visited the mountains with my friends."],
+["كانت الرحلة مليئة بالإثارة والمغامرة.","The trip was full of excitement and adventure."],
+["تعلمت الكثير من تلك التجربة.","I learned a lot from that experience."],
+["علمتني أن أكون مستقلًا وواثقًا من نفسي.","It taught me to be independent and confident."],
+["شاركت ذات مرة في مسابقة مناظرات.","I once participated in a debate competition."],
+["كان ذلك عندما أدركت أنني أستمتع بالتحدث أمام الجمهور.","That was when I realized I enjoy public speaking."],
+["لن أنسى أبدًا اليوم الذي حصلت فيه على أول جائزة لي.","I’ll never forget the day I received my first award."],
+["كانت حقًا لحظة فخر.","It was truly a proud moment."]
+]],
+["Talking About Goals & Ambitions",[
+["هدفي هو الدراسة في الخارج في المستقبل القريب.","My goal is to study abroad in the near future."],
+["أريد تحسين مهاراتي في التواصل.","I want to improve my communication skills."],
+["أعمل بجد لتحقيق درجة جيدة في اختبار PTE.","I’m working hard to achieve a good score in PTE."],
+["على المدى البعيد، أتمنى أن أبني مسيرة مهنية ناجحة.","In the long run, I wish to build a successful career."],
+["أحلم بأن أساهم في قطاع التعليم.","I dream of contributing to the education sector."],
+["أنا مصمم على أن أصبح طليقًا في اللغة الإنجليزية.","I’m determined to become fluent in English."],
+["هدفي القصير المدى هو اجتياز الامتحان بدرجة عالية.","My short-term goal is to clear my exam with a high score."],
+["أريد استكشاف الفرص في مجال التعليم الدولي.","I want to explore opportunities in international education."],
+["أتمنى أن أجعل والديّ فخورين بي.","I hope to make my parents proud."],
+["أُعِدّ نفسي للتحديات المستقبلية.","I’m preparing myself for future challenges."]
+]],
+["Expressing Emotions Naturally",[
+["أنا سعيد حقًا بتقدمي.","I’m really happy with my progress."],
+["جعلني هذا الخبر متحمسًا جدًا!","That news made me so excited!"],
+["شعرت بالتوتر قبل الاختبار.","I felt nervous before the test."],
+["فوجئت بالنتيجة.","I was surprised by the result."],
+["جعلني أشعر بالثقة.","It made me feel confident."],
+["أنا ممتن لكل الدعم الذي تلقيته.","I’m grateful for all the support I’ve received."],
+["شعرت بخيبة أمل، لكنني لم أستسلم.","I was disappointed, but I didn’t give up."],
+["أشعر بحماس أكثر من أي وقت مضى.","I feel more motivated than ever."],
+["أنا فخور بالمسافة التي قطعتها.","I’m proud of how far I’ve come."],
+["أشعر بالهدوء والتركيز الآن.","I feel calm and focused now."]
+]],
+["Describing Trends",[
+["خلال العقد الماضي، تطورت التكنولوجيا بسرعة.","Over the past decade, technology has evolved rapidly."],
+["حدثت زيادة ملحوظة في منصات التعلم عبر الإنترنت.","There has been a significant increase in online learning platforms."],
+["يختار المزيد من الناس العمل عن بُعد.","More people are choosing to work remotely."],
+["ازداد عدد مستخدمي الإنترنت بشكل كبير.","The number of internet users has grown dramatically."],
+["أصبح الوعي البيئي أكثر انتشارًا.","Environmental awareness is becoming more widespread."],
+["يتم استبدال الوظائف التقليدية بمهن رقمية.","Traditional jobs are being replaced by digital careers."],
+["أصبح المستهلكون أكثر تركيزًا على الاستدامة.","Consumers are now more focused on sustainability."],
+["يفضل الشباب المدفوعات الرقمية على النقد.","Young people prefer digital payments over cash."],
+["يعيد التعليم عبر الإنترنت تشكيل مستقبل التعلم.","Online education is reshaping the future of learning."],
+["أثرت وسائل التواصل الاجتماعي على كل صناعة تقريبًا.","Social media has influenced almost every industry."]
+]],
+["Everyday Situations",[
+["عفوًا، هل يمكنك مساعدتي من فضلك؟","Excuse me, can you help me, please?"],
+["هل يمكنك إعادة ذلك من فضلك؟","Could you repeat that, please?"],
+["لم أفهم ما قلته.","I didn’t catch what you said."],
+["سأعاود التواصل معك لاحقًا.","I’ll get back to you later."],
+["يبدو هذا خطة جيدة.","That sounds like a plan."],
+["من فضلك أمهلني لحظة.","Please give me a moment."],
+["أفهم تمامًا ما تقصده.","I completely understand what you mean."],
+["دعنا نناقش هذا الأمر أكثر.","Let’s discuss this further."],
+["آسف، لم أقصد المقاطعة.","Sorry, I didn’t mean to interrupt."],
+["شكرًا لك على صبرك.","Thank you for your patience."]
+]],
+["Agreeing & Disagreeing Politely",[
+["أتفق معك تمامًا.","I agree with you completely."],
+["هذا بالضبط ما كنت أفكر فيه.","That’s exactly what I was thinking."],
+["لقد طرحت وجهة نظر وجيهة.","You made a valid point."],
+["أفهم وجهة نظرك، لكن لدي رأي مختلف.","I see your point, but I have a different opinion."],
+["للأسف لا أستطيع الموافقة على ذلك.","I’m afraid I can’t agree with that."],
+["هذه طريقة واحدة للنظر إلى الأمر.","That’s one way to look at it."],
+["أعتقد أنه يمكننا أن نتفق على الاختلاف.","I think we can agree to disagree."],
+["هذا صحيح إلى حد ما.","That’s true to some extent."],
+["أنت محق تمامًا.","You’re absolutely right."],
+["لست مقتنعًا تمامًا.","I’m not entirely convinced."]
+]],
+["For Group Discussions / Speaking Tests",[
+["دعني أبدأ بمشاركة رأيي.","Let me start by sharing my opinion."],
+["أود أن أضيف شيئًا لما قلته.","I’d like to add something to what you said."],
+["هذه وجهة نظر مثيرة للاهتمام.","That’s an interesting perspective."],
+["أود تسليط الضوء على نقطة أخرى.","I’d like to highlight another point."],
+["هل يمكنني مشاركة رأي مختلف هنا؟","Can I share a different view here?"],
+["أتفق تمامًا مع ما قلته.","I completely agree with your statement."],
+["باختصار، أعتقد أننا جميعًا لدينا أفكار متشابهة.","To sum up, I believe we all have similar thoughts."],
+["أحترم رأيك، لكن لدي وجهة نظر مختلفة.","I respect your opinion, but I have a different take."],
+["هذه ملاحظة رائعة.","That’s a great observation."],
+["أود أن أختم بالقول إن العمل الجماعي هو الأهم.","I’d like to conclude by saying that teamwork matters most."]
+]],
+["Talking About Technology",[
+["غيّرت التكنولوجيا طريقة عيشنا.","Technology has changed the way we live."],
+["لا أستطيع تخيل يوم بدون هاتفي الذكي.","I can’t imagine a day without my smartphone."],
+["جعل الإنترنت الوصول إلى المعلومات أسهل.","The internet has made information more accessible."],
+["يعمل الذكاء الاصطناعي على تحويل الصناعات.","Artificial intelligence is transforming industries."],
+["تجعل المنصات الإلكترونية التعلم أسهل بكثير.","Online platforms make learning much easier."],
+["تساعدنا وسائل التواصل الاجتماعي على البقاء على تواصل.","Social media helps us stay connected."],
+["ومع ذلك، فإنها تؤثر أيضًا على تركيزنا.","However, it also affects our concentration."],
+["توفر التكنولوجيا الوقت والجهد.","Technology saves time and effort."],
+["أصبح الأمن السيبراني مهمًا بشكل متزايد.","Cybersecurity is becoming increasingly important."],
+["يدفع الابتكار النمو الاقتصادي.","Innovation drives economic growth."]
+]],
+["Expressing Preferences",[
+["أفضل القهوة على الشاي.","I prefer coffee to tea."],
+["أفضل البقاء في المنزل بدلاً من الخروج اليوم.","I’d rather stay home than go out today."],
+["أفضل القراءة على مشاهدة التلفاز.","I like reading over watching TV."],
+["أستمتع بالأمسيات الهادئة.","I enjoy quiet evenings."],
+["أفضل الدراسة في الصباح الباكر.","I prefer studying early in the morning."],
+["سأختار الراحة على الموضة في أي وقت.","I’d choose comfort over fashion any day."],
+["أحب العمل في بيئة هادئة.","I love working in a peaceful environment."],
+["أحب كلاهما، لكن الأمر يعتمد على مزاجي.","I like both, but it depends on my mood."],
+["لا أستمتع حقًا بالأماكن المزدحمة.","I don’t really enjoy crowded places."],
+["عادةً أفضل التسوق عبر الإنترنت.","I usually prefer online shopping."]
+]],
+["Discussing Problems & Solutions",[
+["المشكلة الرئيسية هي نقص الوعي.","The main issue is lack of awareness."],
+["أحد الحلول الممكنة قد يكون التعليم.","One possible solution could be education."],
+["يجب على الحكومة اتخاذ الخطوات اللازمة.","The government should take necessary steps."],
+["يحتاج الناس إلى التصرف بمسؤولية أكبر.","People need to act more responsibly."],
+["يمكن لحملات التوعية أن تحدث فرقًا كبيرًا.","Awareness campaigns can make a big difference."],
+["يمكن للتكنولوجيا أن تساعد في حل هذه المشكلة.","Technology can help solve this problem."],
+["التخطيط السليم ضروري للنجاح.","Proper planning is essential for success."],
+["يجب أن نركز على الحلول طويلة المدى.","We should focus on long-term solutions."],
+["التعاون هو مفتاح التقدم.","Collaboration is the key to progress."],
+["يمكن للخطوات الصغيرة أن تؤدي إلى نتائج كبيرة.","Small steps can lead to big results."]
+]],
+["Expressing Possibility or Future Plans",[
+["قد أسافر إلى الخارج العام المقبل.","I might go abroad next year."],
+["أخطط للتقديم على برنامج ماجستير.","I’m planning to apply for a master’s program."],
+["من المرجح أن تمطر غدًا.","It’s likely to rain tomorrow."],
+["سأبدأ دورتي الجديدة قريبًا.","I’ll start my new course soon."],
+["هناك فرصة جيدة لأن أنجح.","There’s a good chance I’ll succeed."],
+["أتطلع إلى نتائجي.","I’m looking forward to my results."],
+["آمل أن أسافر الصيف المقبل.","I’m hoping to travel next summer."],
+["أستعد لمقابلتي القادمة.","I’m preparing for my upcoming interview."],
+["ربما سأنتقل إلى مدينة أخرى.","I’ll probably move to another city."],
+["أتوقع أن تسير الأمور على ما يرام.","I expect things to go well."]
+]],
+["Phrases for Writing Tasks",[
+["أولًا، من المهم أن نلاحظ أن...","Firstly, it is important to note that…"],
+["من ناحية أخرى، يمكن القول إن...","On the other hand, it can be argued that…"],
+["علاوة على ذلك، هناك عدة عوامل تؤثر على هذا الاتجاه.","Furthermore, several factors influence this trend."],
+["في المقابل، يعتقد بعض الناس عكس ذلك.","In contrast, some people believe otherwise."],
+["للتوضيح، دعنا نأخذ مثالًا.","To illustrate, let’s consider an example."],
+["في الختام، لكل قضية جانبان.","In conclusion, every issue has two sides."],
+["بشكل عام، تفوق الإيجابيات السلبيات.","Overall, the advantages outweigh the disadvantages."],
+["من الضروري إيجاد توازن.","It is crucial to find a balance."],
+["لذلك، الوعي والعمل مهمان بنفس القدر.","Therefore, awareness and action are equally important."],
+["باختصار، يظل التعليم أساس التقدم.","To sum up, education remains the foundation of progress."]
+]],
+["Ending Conversations or Responses",[
+["هذا كل ما أردت قوله.","That’s all I wanted to say."],
+["شكرًا لك على وقتك.","Thank you for your time."],
+["كان من الجميل التحدث معك.","It was nice talking to you."],
+["أقدر رأيك.","I appreciate your opinion."],
+["استمتعت تمامًا بهذا النقاش.","I completely enjoyed this discussion."],
+["دعنا نكمل هذه المحادثة في وقت آخر.","Let’s continue this conversation another time."],
+["تعلمت شيئًا جديدًا اليوم.","I’ve learned something new today."],
+["هذا استنتاج رائع.","That’s a wonderful conclusion."],
+["أعتقد أننا متفقان.","I think we’re on the same page."],
+["شكرًا مرة أخرى على الاستماع.","Thanks again for listening."]
+]],
+["Smart Connectors & Fillers",[
+["في الواقع، لم أفكر في ذلك من قبل.","Actually, I’ve never thought about that."],
+["حسنًا، هذا سؤال مثير للاهتمام.","Well, that’s an interesting question."],
+["بصراحة، لست متأكدًا تمامًا.","To be honest, I’m not completely sure."],
+["دعني أفكر للحظة.","Let me think for a second."],
+["هذا سؤال صعب!","That’s a tough one!"],
+["على حد علمي، هذا صحيح.","As far as I know, that’s true."],
+["أعتقد أن الأمر يعتمد على الموقف.","I guess it depends on the situation."],
+["شخصيًا، سأقول نعم.","Personally speaking, I’d say yes."],
+["يمكنك قول ذلك.","You could say that."],
+["إذا كان علي الاختيار، سأختار هذا الخيار.","If I had to choose, I’d go for that option."]
+]],
+["Real-Life Scenarios",[
+["هل يمكنك إخباري بالطريق إلى أقرب محطة؟","Could you tell me the way to the nearest station?"],
+["ما هو أفضل مكان للأكل هنا؟","What’s the best place to eat around here?"],
+["هل يمكنني الحصول على تذكرة لعرض الغد؟","Can I have a ticket for tomorrow’s show?"],
+["أود إجراء حجز.","I’d like to make a reservation."],
+["كم تكلفة الليلة الواحدة؟","How much does it cost per night?"],
+["من فضلك أكد حجزي.","Please confirm my booking."],
+["هل يمكنك مساعدتي في معرفة الاتجاهات؟","Can you help me with directions?"],
+["هل من الممكن إلغاء طلبي؟","Is it possible to cancel my order?"],
+["آسف، لم أقصد التأخر.","I’m sorry, I didn’t mean to be late."],
+["شكرًا لتفهمك.","Thank you for understanding."]
+]],
+["For Listening & Speaking Practice",[
+["آسف، هل يمكنك إعادة ذلك من فضلك؟","Sorry, could you repeat that, please?"],
+["لم أفهم ذلك تمامًا.","I didn’t quite catch that."],
+["هل يمكنك التحدث ببطء أكثر قليلاً؟","Could you speak a little slower?"],
+["هذا منطقي الآن.","That makes sense now."],
+["أفهم وجهة نظرك تمامًا.","I completely understand your point."],
+["هذا بالضبط ما كنت سأقوله.","That’s exactly what I was going to say."],
+["أنت محق تمامًا بشأن ذلك.","You’re absolutely right about that."],
+["لا يمكنني أن أتفق أكثر من ذلك.","I couldn’t agree more."],
+["هذه حجة وجيهة.","That’s a valid argument."],
+["نعم، هذا ممكن تمامًا.","Yes, that’s quite possible."]
+]],
+["For Polite Communication",[
+["عفوًا، هل يمكنني الدخول؟","Excuse me, may I come in?"],
+["هل تمانع إذا جلست هنا؟","Would you mind if I sat here?"],
+["هل يمكنك فتح النافذة من فضلك؟","Could you please open the window?"],
+["من فضلك أخبرني بأفكارك.","Please let me know your thoughts."],
+["شكرًا لتعاونك.","Thank you for your cooperation."],
+["أقدر تفهمك.","I appreciate your understanding."],
+["من لطفك أن تقول ذلك.","It’s very kind of you to say that."],
+["آسف على الإزعاج الذي سببته.","Sorry for the inconvenience caused."],
+["أقدر وقتك حقًا.","I truly value your time."],
+["أتمنى لك يومًا رائعًا.","Have a wonderful day ahead."]
+]]
+];
+
+// flatten with ids
+const SENTENCES = [];
+DATA.forEach((cat, ci)=>{
+  cat[1].forEach((pair, si)=>{
+    SENTENCES.push({id:`c${ci}-${si}`, cat: cat[0], catIndex: ci, ar: pair[0], en: pair[1]});
+  });
+});
+
+let practiced = {};
+let currentCat = -1; // -1 = all
+let overlayList = [];
+let overlayIdx = 0;
+
+// ---------- Text-to-speech ----------
+let voices = [];
+function loadVoices(){ voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : []; }
+if('speechSynthesis' in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+function pickVoice(){
+  if(!voices.length) return null;
+  return voices.find(v=>v.lang==='en-US' && /Google|Natural|Enhanced|Online/i.test(v.name))
+      || voices.find(v=>v.lang==='en-US')
+      || voices.find(v=>v.lang && v.lang.startsWith('en'))
+      || voices[0];
+}
+let repeatTimer = null;
+function stopSpeaking(){
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  clearTimeout(repeatTimer);
+}
+function speakOnce(text, rate, onEnd){
+  if(!('speechSynthesis' in window)){ alert('Sorry, this browser does not support spoken audio.'); return; }
+  const utter = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if(v) utter.voice = v;
+  utter.lang = 'en-US';
+  utter.rate = rate || 1;
+  utter.pitch = 1;
+  if(onEnd) utter.onend = onEnd;
+  window.speechSynthesis.speak(utter);
+}
+function speakRepeat(text, rate, times, onAllDone){
+  stopSpeaking();
+  let count = 0;
+  function next(){
+    count++;
+    if(count > times){ if(onAllDone) onAllDone(); return; }
+    speakOnce(text, rate, ()=>{ repeatTimer = setTimeout(next, 500); });
+  }
+  next();
+}
+
+async function loadProgress(){
+  try{
+    const res = await window.storage.get('practiced-v2-arabic', false);
+    practiced = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){ practiced = {}; }
+  render();
+}
+async function saveProgress(){
+  try{ await window.storage.set('practiced-v2-arabic', JSON.stringify(practiced), false); }
+  catch(e){ console.error('save failed', e); }
+}
+function toggle(id){
+  if(practiced[id]) delete practiced[id]; else practiced[id]=true;
+  saveProgress();
+  render();
+}
+
+function buildSidebar(){
+  const ul = document.getElementById('catlist');
+  ul.innerHTML = '';
+  DATA.forEach((cat, ci)=>{
+    const total = cat[1].length;
+    const done = cat[1].filter((_,si)=>practiced[`c${ci}-${si}`]).length;
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = ci===currentCat ? 'active':'';
+    btn.innerHTML = `<span><span class="num">${ci+1}.</span>${cat[0]}</span><span class="count">${done}/${total}</span>`;
+    btn.onclick = ()=>{ currentCat = ci; render(); };
+    li.appendChild(btn);
+    ul.appendChild(li);
+  });
+  const totalAll = SENTENCES.length;
+  const doneAll = SENTENCES.filter(s=>practiced[s.id]).length;
+  document.getElementById('overallFill').style.width = (doneAll/totalAll*100)+'%';
+  document.getElementById('overallNum').textContent = `${doneAll} / ${totalAll} practiced`;
+}
+
+function currentList(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let list = currentCat===-1 ? SENTENCES : SENTENCES.filter(s=>s.catIndex===currentCat);
+  if(q) list = list.filter(s=>s.en.toLowerCase().includes(q) || s.ar.includes(q));
+  return list;
+}
+
+function render(){
+  buildSidebar();
+  const title = document.getElementById('catTitle');
+  const sub = document.getElementById('catSub');
+  if(currentCat===-1){ title.textContent = 'All sentences'; }
+  else{ title.textContent = `${currentCat+1}. ${DATA[currentCat][0]}`; }
+  const list = currentList();
+  sub.textContent = `${list.length} sentence${list.length===1?'':'s'}`;
+
+  const page = document.getElementById('page');
+  page.innerHTML = '';
+  if(list.length===0){
+    page.innerHTML = '<div id="empty">No sentences match your search.</div>';
+    return;
+  }
+  list.forEach(s=>{
+    const row = document.createElement('div');
+    row.className = 'row' + (practiced[s.id] ? ' done' : '');
+
+    const top = document.createElement('div');
+    top.className='row-top';
+    const cb = document.createElement('input');
+    cb.type='checkbox'; cb.checked = !!practiced[s.id];
+    cb.id = 'chk-'+s.id;
+    cb.onchange = ()=>toggle(s.id);
+    const ar = document.createElement('div');
+    ar.className='arabic';
+    ar.textContent = s.ar;
+    top.appendChild(cb);
+    top.appendChild(ar);
+    if(currentCat===-1){
+      const chip = document.createElement('span');
+      chip.className='cat-chip';
+      chip.textContent = s.cat;
+      top.appendChild(chip);
+    }
+    row.appendChild(top);
+
+    const answerArea = document.createElement('div');
+    answerArea.className='answer-area';
+    const input = document.createElement('input');
+    input.type='text'; input.placeholder='Write the English sentence…';
+    const controls = document.createElement('div');
+    controls.className='row-controls';
+    const listenBtn = document.createElement('button');
+    listenBtn.type='button';
+    listenBtn.innerHTML='🔊 Listen';
+    listenBtn.onclick = ()=>speakOnce(s.en, 1);
+    const revealBtn = document.createElement('button');
+    revealBtn.textContent = 'Show answer';
+    const revealBox = document.createElement('div');
+    revealBox.className='reveal';
+    revealBox.textContent = s.en;
+    revealBtn.onclick = ()=>{ revealBox.classList.toggle('show'); };
+    controls.appendChild(revealBtn);
+    controls.appendChild(listenBtn);
+    answerArea.appendChild(input);
+    answerArea.appendChild(controls);
+    answerArea.appendChild(revealBox);
+    row.appendChild(answerArea);
+
+    page.appendChild(row);
+  });
+}
+
+// ---------- Practice overlay ----------
+function openPractice(){
+  overlayList = currentList();
+  if(overlayList.length===0) return;
+  overlayIdx = 0;
+  document.getElementById('overlay').classList.add('show');
+  showCard();
+}
+function closePractice(){
+  document.getElementById('overlay').classList.remove('show');
+  render();
+}
+function showCard(){
+  const s = overlayList[overlayIdx];
+  document.getElementById('cardCat').textContent = s.cat;
+  document.getElementById('arabicSentence').textContent = s.ar;
+  document.getElementById('answerInput').value = '';
+  const rb = document.getElementById('revealBox');
+  rb.textContent = s.en;
+  rb.classList.remove('show');
+  document.getElementById('cardProgress').textContent = `Card ${overlayIdx+1} of ${overlayList.length}`;
+  const playBtn = document.getElementById('playBtn');
+  playBtn.classList.remove('playing'); playBtn.textContent = '🔊 Play';
+  const btn = document.getElementById('markDone');
+  const isDone = !!practiced[s.id];
+  btn.textContent = isDone ? '✓ Practiced' : 'Mark practiced';
+  btn.classList.toggle('on', isDone);
+  document.getElementById('answerInput').focus();
+}
+function shuffleList(){
+  for(let i=overlayList.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [overlayList[i],overlayList[j]]=[overlayList[j],overlayList[i]];
+  }
+  overlayIdx = 0;
+  showCard();
+}
+
+document.getElementById('practiceBtn').onclick = openPractice;
+document.getElementById('closeCard').onclick = ()=>{ stopSpeaking(); closePractice(); };
+document.getElementById('prevBtn').onclick = ()=>{ stopSpeaking(); overlayIdx = (overlayIdx-1+overlayList.length)%overlayList.length; showCard(); };
+document.getElementById('nextBtn').onclick = ()=>{ stopSpeaking(); overlayIdx = (overlayIdx+1)%overlayList.length; showCard(); };
+document.getElementById('shuffleBtn').onclick = ()=>{ stopSpeaking(); shuffleList(); };
+document.getElementById('showAnswerBtn').onclick = ()=>{ document.getElementById('revealBox').classList.add('show'); };
+document.getElementById('markDone').onclick = ()=>{ toggle(overlayList[overlayIdx].id); showCard(); buildSidebar(); };
+document.getElementById('playBtn').onclick = playCurrentCard;
+function playCurrentCard(){
+  const s = overlayList[overlayIdx];
+  document.getElementById('revealBox').classList.add('show');
+  const rate = parseFloat(document.getElementById('speedSelect').value);
+  const times = parseInt(document.getElementById('repeatSelect').value, 10);
+  const btn = document.getElementById('playBtn');
+  btn.classList.add('playing'); btn.textContent = '🔊 Playing…';
+  speakRepeat(s.en, rate, times, ()=>{
+    btn.classList.remove('playing'); btn.textContent = '🔊 Play';
+    if(document.getElementById('autoNext').checked){
+      overlayIdx = (overlayIdx+1)%overlayList.length;
+      showCard();
+      repeatTimer = setTimeout(playCurrentCard, 400);
+    }
+  });
+}
+document.getElementById('search').oninput = render;
+document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay'){ stopSpeaking(); closePractice(); } });
+
+// ---------- Manual save/load (for use outside Claude.ai, e.g. a downloaded file) ----------
+document.getElementById('saveFileBtn').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(practiced, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'fluency-notebook-v2arabic-progress.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+document.getElementById('loadFileBtn').onclick = ()=>{
+  document.getElementById('loadFileInput').click();
+};
+document.getElementById('loadFileInput').onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt)=>{
+    try{
+      const loaded = JSON.parse(evt.target.result);
+      practiced = (loaded && typeof loaded === 'object') ? loaded : {};
+      saveProgress();
+      render();
+    }catch(err){
+      alert('Could not read that file — make sure it\'s a progress file saved from this notebook.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+document.addEventListener('keydown', (e)=>{
+  if(!document.getElementById('overlay').classList.contains('show')) return;
+  if(e.key==='Escape'){ stopSpeaking(); closePractice(); }
+  if(e.key==='Enter' && document.activeElement.id==='answerInput'){
+    document.getElementById('revealBox').classList.add('show');
+  }
+});
+
+loadProgress();
+</script>
+</body>
+</html>
